@@ -2,7 +2,8 @@
 // web/ui/lucky-draw.js
 // Lucky-draw effects: clover popup over the bubble + toast notification
 // with clover/star confetti. Odds scale by tier (see Core/config.js
-// LUCKY_DRAW_ODDS), max once per habit per day. Called from
+// LUCKY_DRAW_ODDS), halving after each win that day; each bubble rolls
+// at most once per day (Core/stars.js luckyDrawGate). Called from
 // habits-ui.js toggleBubble.
 // ─────────────────────────────────────────────────────────────────────
 

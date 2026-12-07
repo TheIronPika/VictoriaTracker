@@ -140,6 +140,38 @@ export function luckyDrawWinsToday() {
 }
 
 /**
+ * Lucky Draw re-roll guard: each bubble rolls at most once per day.
+ *
+ * Without this, popping a filled bubble on today's card and filling it again
+ * rolled a fresh Lucky Draw every time, so any habit could be farmed for
+ * stars. (The old per-habit lastLuckyDrawDate gate only capped WINS, and it
+ * was removed for the odds decay on 2026-07-27.)
+ *
+ * The rule is a daily high-water mark on the week's total: a tap only rolls
+ * when it takes the total above the highest it has stood at today. Every tap
+ * raises the mark to the total it found, including a pop and a tap on a past
+ * day's card, so emptying a bubble and refilling it lands back on a total
+ * that was already there and does not roll. Filling a genuinely new bubble,
+ * overflow ones included, still rolls once.
+ *
+ * Pure: the caller stores the returned mark on the habit
+ * (`habit.luckyDrawHigh`) in the same write as the tap, and still applies
+ * its own isUp and today's-card checks.
+ *
+ * @param {{luckyDrawHigh?: {date: string, n: number}}} habit
+ * @param {number} oldTotal  week total before the tap
+ * @param {number} newTotal  week total after the tap
+ * @param {Date}   day       the effective "today" (effectiveDate())
+ * @returns {{canRoll: boolean, mark: {date: string, n: number}}}
+ */
+export function luckyDrawGate(habit, oldTotal, newTotal, day) {
+    const date = localDateKey(day);
+    const prev = habit && habit.luckyDrawHigh;
+    const high = Math.max(prev && prev.date === date ? (prev.n || 0) : 0, oldTotal);
+    return { canRoll: newTotal > high, mark: { date, n: Math.max(high, newTotal) } };
+}
+
+/**
  * Spend stars on a redemption. Returns false if insufficient balance.
  */
 export async function spendStars(amount, reason) {

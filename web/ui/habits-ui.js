@@ -14,7 +14,7 @@ import { getTier, toCumulative, weekTotal, overflowOn, habitMax, overflowMilesto
 import { LUCKY_DRAW_ODDS, WATER_CONFIG } from '../../Core/config.js';
 import { isLocked, lockTaskLabel, LOCK_DEFAULT_EVERY_WEEKS } from '../../Core/locks.js';
 import { syncHabits, toggleExcused as coreToggleExcused, deleteHabit as coreDeleteHabit, confirmTaskLock as coreConfirmTaskLock, relockTask as coreRelockTask, confirmOverflowMilestone as coreConfirmOverflowMilestone } from '../../Core/habits-data.js';
-import { syncStarData, addStarLog, useExcuseToken, useStreakResetToken, useMarkOffToken, grantMarkOffTokens, awardLuckyDrawStar, luckyDrawWinsToday } from '../../Core/stars.js';
+import { syncStarData, addStarLog, useExcuseToken, useStreakResetToken, useMarkOffToken, grantMarkOffTokens, awardLuckyDrawStar, luckyDrawWinsToday, luckyDrawGate } from '../../Core/stars.js';
 import { playBubblePop, triggerFanfare, checkPerfectWeek, checkStreakMilestones } from './animations.js';
 import { showCloverPopup, showLuckyDrawToast } from './lucky-draw.js';
 
@@ -604,7 +604,8 @@ window.toggleBubble = async (id, val) => {
     const isUp     = targetNew > targetOld;
     const newCur   = cur + (targetNew - targetOld); // viewed day's cumulative after
 
-    const oldTier  = getTier(h, weekTotal(h.history));
+    const oldTotal = weekTotal(h.history);
+    const oldTier  = getTier(h, oldTotal);
     const willMove = (cur === 0 && newCur > 0) || (newCur === 0 && cur > 0);
 
     playBubblePop(isUp);
@@ -638,6 +639,12 @@ window.toggleBubble = async (id, val) => {
     h.history[targetDay] = targetNew;
     const newTier = getTier(h, weekTotal(h.history));
 
+    // 🍀 Re-roll guard: every tap raises today's high-water mark, so a
+    // popped-and-refilled bubble can't roll the Lucky Draw again. Stored on
+    // the habit so it rides the syncHabits() write below. TWIN: HabitCard.tsx.
+    const luckyGate = luckyDrawGate(h, oldTotal, weekTotal(h.history), effectiveDate());
+    h.luckyDrawHigh = luckyGate.mark;
+
     // Optimistic render — show the result immediately, don't wait for Firebase
     window.render?.();
 
@@ -669,7 +676,8 @@ window.toggleBubble = async (id, val) => {
     // on today's real card — the whole point is to reward filling habits
     // out daily, so backdating a past day's bubble (or popping/re-filling
     // one from an earlier day's card) must never roll for a lucky draw.
-    if (isUp && targetDay === todayIdx) {
+    // luckyGate.canRoll stops popping and refilling the same bubble today.
+    if (isUp && targetDay === todayIdx && luckyGate.canRoll) {
         const decay   = Math.pow(0.5, luckyDrawWinsToday());
         const oddsPct = LUCKY_DRAW_ODDS[newTier] * decay;
         if (Math.random() * 100 < oddsPct) {
