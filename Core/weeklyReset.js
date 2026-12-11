@@ -261,8 +261,9 @@ export async function executeWeeklyReset(io, now = new Date()) {
     // TIER_LABEL comes from category-payouts.js — a local copy here said
     // 'Punish' where the shared one says 'Debt', which would have surfaced as
     // two different names for one tier the moment a punish/low tier carried
-    // stars. (Unreachable today: readReward now zeroes non-dollar rewards on
-    // those tiers, so this reason string is never persisted for them.)
+    // stars. Since 2026-12-11 the low tier CAN pay stars (readReward still
+    // zeroes tokens there, and everything non-dollar on punish), so this loop
+    // credits them with the reason "<cat> category — all at Low 📂".
     categoryResults.forEach(r => {
         if (!r.tier) return;                       // nothing counted this week
         const { stars, restWeek, dayPass, freshStart } = r.reward;

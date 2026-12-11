@@ -81,13 +81,13 @@
 // Doc shape (persisted by Core/category-config.js):
 //   { categories: { "Personal": {
 //       punish: { dollars: -2 },
-//       low:    { dollars: 0 },
+//       low:    { dollars: 0, stars: 1 },
 //       goal:   { dollars: 5,  stars: 2, restWeek: 0, dayPass: 1, freshStart: 0 },
 //       bonus:  { dollars: 10, stars: 5, restWeek: 1, dayPass: 1, freshStart: 1 }
 //   } } }
-// punish/low are dollars-only, mirroring habits (which have valPunish and
-// valLow but no starPunish/starLow) — negative stars/tokens would mean
-// confiscating things she already earned.
+// punish is dollars-only. low is dollars + stars (since 2026-12-11) — never
+// tokens. Tokens (restWeek/dayPass/freshStart) are goal/bonus only. Negative
+// stars/tokens would mean confiscating things she already earned.
 // ─────────────────────────────────────────────────────────────────────
 
 import { getTier, weekTotal, habitMax } from './habits.js';
@@ -97,10 +97,10 @@ import { isCyclic } from './cycles.js';
 export const TIER_RANK = { punish: 0, low: 1, goal: 2, bonus: 3 };
 const RANK_TIER = ['punish', 'low', 'goal', 'bonus'];
 
-/** Reward keys a tier can carry. punish/low only ever use `dollars`. */
+/** Reward keys a tier can carry. punish uses only `dollars`; low uses `dollars` + `stars`. */
 export const REWARD_KEYS = ['dollars', 'stars', 'restWeek', 'dayPass', 'freshStart'];
 
-/** Tiers that can carry stars/tokens (punish/low are dollars-only). */
+/** Tiers that can carry a reward (punish: dollars; low: dollars + stars; goal/bonus: all). */
 export const REWARD_TIERS = ['punish', 'low', 'goal', 'bonus'];
 
 /**
@@ -143,14 +143,19 @@ export function readReward(catCfg, tier) {
     for (const k of ['stars', 'restWeek', 'dayPass', 'freshStart']) {
         out[k] = Math.trunc(out[k]);
     }
-    // Enforce the documented "punish/low are dollars-only" contract HERE, not
-    // just in the editor UI. This doc is shared with the PWA and hand-editable
-    // in Firestore, so a stray stars/token value on a debt or low tier (legacy
-    // data, a manual edit, a bug in either client) would otherwise be paid out
-    // by the reset's category-token loop while no UI ever showed it. Negative
-    // stars/tokens would mean confiscating things she already earned, which
-    // the feature deliberately never does.
-    if (tier === 'punish' || tier === 'low') {
+    // Enforce the documented tier contract HERE, not just in the editor UI:
+    // punish is dollars-only; low is dollars + stars (2026-12-11), never
+    // tokens. This doc is shared with the PWA and hand-editable in Firestore,
+    // so a stray value outside that contract (legacy data, a manual edit, a
+    // bug in either client) would otherwise be paid out by the reset's
+    // category-token loop while no UI ever showed it. Negative stars/tokens
+    // would mean confiscating things she already earned, which the feature
+    // deliberately never does — so low stars are floored at 0.
+    if (tier === 'low') {
+        out.stars = Math.max(0, out.stars);
+        out.restWeek = out.dayPass = out.freshStart = 0;
+    }
+    if (tier === 'punish') {
         out.stars = out.restWeek = out.dayPass = out.freshStart = 0;
     }
     return out;

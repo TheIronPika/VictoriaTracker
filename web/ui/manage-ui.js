@@ -107,14 +107,15 @@ function currentAvailableSections() {
 // weeks protection shrank them — lives in
 // Core/category-payouts.js — this panel only edits the numbers.
 //
-// Debt/Low are dollars-only, matching habits (which have valPunish/valLow
-// but no starPunish/starLow); use a negative number there for a penalty.
+// Debt is dollars-only; Low is dollars + stars (2026-12-11); tokens are
+// Goal/Bonus only. Use a negative dollar number for a penalty. Must match
+// readReward() in Core/category-payouts.js, which enforces the same rule.
 
 const CAT_TIER_ROWS = [
-    { tier: 'bonus',  label: '🏆 Bonus', full: true  },
-    { tier: 'goal',   label: '🎯 Goal',  full: true  },
-    { tier: 'low',    label: '⚠️ Low',   full: false },
-    { tier: 'punish', label: '🔻 Debt',  full: false },
+    { tier: 'bonus',  label: '🏆 Bonus', full: true,  stars: true  },
+    { tier: 'goal',   label: '🎯 Goal',  full: true,  stars: true  },
+    { tier: 'low',    label: '⚠️ Low',   full: false, stars: true  },
+    { tier: 'punish', label: '🔻 Debt',  full: false, stars: false },
 ];
 const CAT_REWARD_COLS = [
     { key: 'dollars',    label: '$',  step: '0.25' },
@@ -145,11 +146,12 @@ export function renderCategoryPayoutsManage() {
                 : `<span style="color:#c8961a;">${r.counting.length} counting · at `
                   + `${CAT_TIER_LABEL[r.tier]}${rewardIsEmpty(r.reward) ? '' : ' → ' + formatReward(r.reward)}</span>`;
 
-        const rows = CAT_TIER_ROWS.map(({ tier, label, full }) => {
+        const rows = CAT_TIER_ROWS.map(({ tier, label, full, stars }) => {
             const cols = CAT_REWARD_COLS.map(({ key, label: cl, step }) => {
                 // Stars/tokens are meaningless as a penalty — taking back
                 // things she already earned fights the whole tone here.
-                if (!full && key !== 'dollars') {
+                // Low may add stars (a small positive), never tokens.
+                if (!full && key !== 'dollars' && !(stars && key === 'stars')) {
                     return '<div style="width:52px"></div>';
                 }
                 const val = getCategoryRewardValue(cat, tier, key);

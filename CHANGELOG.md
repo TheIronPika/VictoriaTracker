@@ -1,0 +1,29 @@
+# CHANGELOG — VictoriaTracker (PWA)
+
+The PWA's version is the service-worker cache key (`CACHE` in `sw.js`).
+Newest first.
+
+## victoria-v54 — 2026-12-11 — Category Low tier can pay stars
+
+**What changed**
+- `Core/category-payouts.js` `readReward()`: the category **Low** tier now pays
+  **dollars + stars** (stars floored at 0). Debt stays dollars-only. Tokens
+  (Rest Week / Day Pass / Fresh Start) stay Goal and Bonus only.
+- `Core/weeklyReset.js`: comment only. The Monday reset already credited any
+  `reward.stars > 0`, so Low stars now pay with the reason
+  "<category> category — all at Low 📂" and land in the week's history snapshot.
+- Manage > Category $ (`web/ui/manage-ui.js`, `index.html`): the Low row gains a ✨
+  input; the help text says Low can add stars.
+- `sw.js`: cache `victoria-v53` → `victoria-v54`.
+- Synced to the native app (VictoriaTracker-Native 1.3.1).
+- Config set with it: `system/category_config` → Personal and Sexual `low = { stars: 1 }`.
+
+**Rollback**
+1. Config: restore `Claude Projects/_backups/victoria/category_config-2026-12-11-pre-low-stars.json`
+   to `system/category_config` (or clear the Low ✨ boxes for Personal and Sexual in
+   Manage > Category $).
+2. Code: rollback tag `pre-low-stars-2026-12-11`. Revert the "Category Low tier can pay
+   stars" commit (`git revert <commit>`), bump `CACHE` in `sw.js` to the next number, and
+   push `main`. Do the same in VictoriaTracker-Native (same tag name) and push `master`.
+   Either step alone stops Low stars paying: old code ignores stars on Low, and with
+   the config restored there is nothing to pay.
