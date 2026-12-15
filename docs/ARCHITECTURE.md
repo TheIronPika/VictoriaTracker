@@ -1,4 +1,4 @@
-_Last updated 2026-11-23 by overnight automation (toolkit v1.0.0). Review before relying on it._
+_Last updated 2026-12-15 by overnight automation (toolkit v1.2.0). Review before relying on it._
 
 # Architecture — VictoriaTracker
 
@@ -16,7 +16,7 @@ flowchart TD
 
     subgraph GHP["GitHub Pages — static host"]
         IDX["index.html<br/>entry point · wires all modules<br/>weekly report popup host"]
-        SW["sw.js<br/>service worker<br/>offline cache · version v52"]
+        SW["sw.js<br/>service worker<br/>offline cache · version v54"]
         CORE["Core/ modules<br/>pure logic · no DOM<br/>habits · reset · stars · water · streaks"]
         UI["web/ui/ modules<br/>DOM rendering<br/>render · habits-ui · manage-ui · water-ui"]
     end
@@ -128,7 +128,7 @@ flowchart TD
 |---|---|
 | `Core/weeklyReset.js` | The single implementation of reset logic. `proposeWeeklyReset()` only flips `pendingReset`; `executeWeeklyReset()` scores the week. Shared between GitHub Action (Node) and the browser via an injected `io` adapter. Stages all writes for an atomic batch via `io.writeAll`. |
 | `Core/habits.js` | `computeWeeklyPayout()` — the one place where per-habit dollars, stars, streaks, overflow, bounties, and cycle adjustments are calculated. All callers import this function. |
-| `Core/category-payouts.js` | Pure category-wide payout math. No Firebase import — required so the GitHub Action can call it from Node. `computeCategoryResult()` awards category bonuses when all counting habits hit the same tier (one straggler one rung below is forgiven). |
+| `Core/category-payouts.js` | Pure category-wide payout math. No Firebase import — required so the GitHub Action can call it from Node. `computeCategoryResult()` awards category bonuses when all counting habits hit the same tier (one straggler one rung below is forgiven). `readReward()` enforces the tier contract: Debt = dollars only; Low = dollars + stars (since 2026-12-11, floored at 0); tokens (Rest Week / Day Pass / Fresh Start) = Goal/Bonus only. |
 | `Core/locks.js` | Pure task-lock functions. `advanceLockOnReset()` increments `lockWeeks` and re-flips `locked=true` when the cadence counter reaches `lockEveryWeeks`. |
 | `Core/resetState.js` | UI-side reset state. `effectiveDate()` pins the whole app UI to last week while `isResetOverdue()` is true. `resetPromptDueAt()` computes when the approval modal should open — Monday `PROMPT_HOUR (4)` local, without waiting for the late propose cron. `snoozeWeeklyReset()` hides the modal for 15 min (max 2 snoozes). |
 

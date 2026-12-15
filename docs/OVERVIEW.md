@@ -1,4 +1,4 @@
-_Last updated 2026-11-23 by overnight automation (toolkit v1.0.0). Review before relying on it._
+_Last updated 2026-12-15 by overnight automation (toolkit v1.2.0). Review before relying on it._
 
 # VictoriaTracker — Owner's Guide
 
@@ -184,7 +184,7 @@ git push
 
 GitHub Pages picks up the new `main` branch automatically within about 30 seconds. There is no build step — what you push is what gets served.
 
-**If you added a new JS/CSS file:** also add it to the `SHELL` array in `sw.js` and bump the `CACHE` string (currently `victoria-v52`), or installed devices will keep serving the old version.
+**If you added a new JS/CSS file:** also add it to the `SHELL` array in `sw.js` and bump the `CACHE` string (currently `victoria-v54`), or installed devices will keep serving the old version.
 
 ### Trigger the weekly reset manually
 
