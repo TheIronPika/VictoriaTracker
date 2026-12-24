@@ -3,6 +3,14 @@
 The PWA's version is the service-worker cache key (`CACHE` in `sw.js`).
 Newest first.
 
+## victoria-v57 — 2026-12-24 — Perfect week judged on the whole week
+
+**What changed**
+- `web/ui/animations.js` `checkPerfectWeek()`: a tap on an earlier day now judges the week's total, not the total up to that day. Same change in Native 1.3.4.
+- `sw.js`: cache `victoria-v56` → `victoria-v57`.
+
+**Rollback:** revert this commit, bump `CACHE` to the next number, push `main`.
+
 ## victoria-v56 — 2026-12-24 — Double taps save once, lighter background
 
 **What changed**

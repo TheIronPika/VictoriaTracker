@@ -8,7 +8,6 @@
 import { uiState } from './ui-state.js';
 import { state } from '../../Core/state.js';
 import { getTier, toCumulative, computeWeeklyPayout } from '../../Core/habits.js';
-import { getDayIdx } from '../../Core/utils.js';
 import { computeStreaksFromHistory } from '../../Core/streaks.js';
 import { isCycleDue } from '../../Core/cycles.js';
 import { isPeriodActive, wasPeriodThisWeek } from '../../Core/period.js';
@@ -91,6 +90,7 @@ export function cleanupOldPerfectWeekKeys() {
 
 // ── Perfect week confetti ─────────────────────────────────────────────
 
+// Judged on the whole week's total, whichever day's card was tapped.
 export function checkPerfectWeek() {
     if (!uiState.habits.length) return;
     const key = 'perfectWeek_' + new Date().toDateString();
@@ -101,7 +101,7 @@ export function checkPerfectWeek() {
     const counting = uiState.habits.filter(h => !h.excused && isCycleDue(h));
     if (!counting.length) return;
     const allGood = counting.every(h => {
-        const tier = getTier(h, toCumulative(h.history)[getDayIdx(uiState.viewingDate)] || 0);
+        const tier = getTier(h, toCumulative(h.history)[6] || 0);
         return tier === 'goal' || tier === 'bonus';
     });
     if (allGood) {
