@@ -183,14 +183,15 @@ window.updateCategoryField = async (cat, tier, key, value) => {
     window.render?.();
 };
 
-window.moveSectionUp = async (id) => {
-    await moveSection(id, -1, currentAvailableSections());
+// moveSection updates the order before it waits on the save, so draw it now
+async function moveAndRender(id, direction) {
+    const saving = moveSection(id, direction, currentAvailableSections());
     renderSectionOrderManage();
-};
-window.moveSectionDown = async (id) => {
-    await moveSection(id, +1, currentAvailableSections());
-    renderSectionOrderManage();
-};
+    window.render?.();
+    await saving;
+}
+window.moveSectionUp   = (id) => moveAndRender(id, -1);
+window.moveSectionDown = (id) => moveAndRender(id, +1);
 
 // Render a Date.now()-style timestamp as a local YYYY-MM-DD string for an
 // <input type="date">. Used by the cycle "Next due" field so the picker
@@ -545,25 +546,35 @@ let _wrIndex = 0;
 let _wrStreakMode = 'weeks';   // 'weeks' | 'dollars' — Streaks section toggle
 let _wrLastStreaks = null;      // last computed streak model, for in-place toggle
 
+// Shared by both report builders. Snapshot history is cumulative, so the last
+// entry is the week's total.
+const _wrTierOrder = { bonus: 3, goal: 2, low: 1, punish: 0 };
+const _wrCur = h => (h.history?.[6] !== undefined) ? h.history[6] : (h.history?.[h.history.length - 1] ?? 0);
+const _wrPay = (h, t) => ({ punish: h.valPunish||0, low: h.valLow||0, goal: h.valGoal||0, bonus: h.valBonus||0 }[t]);
+
+// Goal or Bonus only · sort: tier desc → payout desc → streak desc (all of them)
+function _wrWins(habitsArr, hist) {
+    return habitsArr.filter(h => !h.excused)
+        .map(h => { const t = getTier(h, _wrCur(h)), s = computeStreaksFromHistory(hist, h.id); return { icon: h.icon, name: h.name, t, payout: _wrPay(h, t), streak: s.streak, bountyDollars: h.bountyDollars||0, bountyStars: h.bountyStars||0, bountyExcuseTokens: h.bountyExcuseTokens||0, bountyStreakResetTokens: h.bountyStreakResetTokens||0 }; })
+        .filter(a => a.t === 'goal' || a.t === 'bonus')
+        .sort((a, b) => _wrTierOrder[b.t] - _wrTierOrder[a.t] || b.payout - a.payout || b.streak - a.streak);
+}
+
+// Not at Bonus · sort by biggest dollar gap to next tier (all of them)
+function _wrSoClose(habitsArr) {
+    return habitsArr.filter(h => !h.excused)
+        .map(h => { const t = getTier(h, _wrCur(h)); if (t === 'bonus') return null; const nt = t === 'punish' ? 'low' : t === 'low' ? 'goal' : 'bonus'; const gap = Math.abs(_wrPay(h, nt) - _wrPay(h, t)); return gap > 0 ? { icon: h.icon, name: h.name, gap } : null; })
+        .filter(Boolean)
+        .sort((a, b) => b.gap - a.gap);
+}
+
 function _wrComputeModel(wk, histForStreaks) {
     const hist = histForStreaks || state.weeklyHistory;
-    const tierOrder = { bonus: 3, goal: 2, low: 1, punish: 0 };
-    const cur = h => (h.history?.[6] !== undefined) ? h.history[6] : (h.history?.[h.history.length - 1] ?? 0);
-    const pay = (h, t) => ({ punish: h.valPunish||0, low: h.valLow||0, goal: h.valGoal||0, bonus: h.valBonus||0 }[t]);
     const habitsArr = (wk.habits || []).map(sh => {
         const live = (uiState.habits || []).find(h => h.id === sh.id);
         return live ? { ...live, history: sh.history } : null;
     }).filter(Boolean);
-    const wins = habitsArr.filter(h => !h.excused)
-        .map(h => { const c = cur(h), t = getTier(h, c), s = computeStreaksFromHistory(hist, h.id); return { icon: h.icon, name: h.name, t, payout: pay(h, t), streak: s.streak, bountyDollars: h.bountyDollars||0, bountyStars: h.bountyStars||0, bountyExcuseTokens: h.bountyExcuseTokens||0, bountyStreakResetTokens: h.bountyStreakResetTokens||0 }; })
-        .filter(a => a.t === 'goal' || a.t === 'bonus')
-        .sort((a, b) => tierOrder[b.t] !== tierOrder[a.t] ? tierOrder[b.t] - tierOrder[a.t] : b.payout !== a.payout ? b.payout - a.payout : b.streak - a.streak);
-    const soClose = habitsArr.filter(h => !h.excused)
-        .map(h => { const c = cur(h), t = getTier(h, c); if (t === 'bonus') return null; const nt = t === 'punish' ? 'low' : t === 'low' ? 'goal' : 'bonus'; const gap = Math.abs(pay(h, nt) - pay(h, t)); return gap > 0 ? { icon: h.icon, name: h.name, gap } : null; })
-        .filter(Boolean)
-        .sort((a, b) => b.gap - a.gap);
-
-    return { wins, soClose, streaks: _streakModel(habitsArr, hist) };
+    return { wins: _wrWins(habitsArr, hist), soClose: _wrSoClose(habitsArr), streaks: _streakModel(habitsArr, hist) };
 }
 
 function _wrWinRow(w) {
@@ -849,13 +860,6 @@ function buildVictoriaReportHtml(habitsArr, totalBalance, weekEndingOverride, st
     const now      = new Date();
     const months   = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     const weekEnding = weekEndingOverride || (months[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear());
-    const TC  = { punish: '#d9534f', low: '#e67e22', goal: '#27ae60', bonus: '#8e44ad' };
-    const TB  = { punish: 'rgba(217,83,79,0.07)', low: 'rgba(230,126,34,0.07)', goal: 'rgba(39,174,96,0.07)', bonus: 'rgba(142,68,173,0.07)' };
-    const PIL = { punish: 'rgba(217,83,79,0.12)', low: 'rgba(230,126,34,0.12)', goal: 'rgba(39,174,96,0.12)', bonus: 'rgba(142,68,173,0.12)' };
-    const tierOrder = { bonus: 3, goal: 2, low: 1, punish: 0 };
-
-    const cur  = h => (h.history?.[6] !== undefined) ? h.history[6] : (h.history?.[h.history.length - 1] ?? 0);
-    const pay  = (h, t) => ({ punish: h.valPunish||0, low: h.valLow||0, goal: h.valGoal||0, bonus: h.valBonus||0 }[t]);
 
     // Stars gained during the reported week. Prefer the explicit override
     // (the snapshot-window total passed by the report callers); otherwise fall
@@ -875,49 +879,16 @@ function buildVictoriaReportHtml(habitsArr, totalBalance, weekEndingOverride, st
             .reduce((sum, e) => sum + (e.amount || 0), 0);
     }
 
-    // ── YOU CRUSHED IT ───────────────────────────────────────────────
-    // Goal or Bonus only · sort: tier desc → payout desc → streak desc (all of them)
-    const wins = habitsArr
-        .filter(h => !h.excused)
-        .map(h => { const c = cur(h), t = getTier(h, c), s = computeStreaksFromHistory(state.weeklyHistory, h.id); return { icon: h.icon, name: h.name, t, payout: pay(h, t), streak: s.streak, bountyDollars: h.bountyDollars || 0, bountyStars: h.bountyStars || 0, bountyExcuseTokens: h.bountyExcuseTokens || 0, bountyStreakResetTokens: h.bountyStreakResetTokens || 0, bountyNote: h.bountyNote || '' }; })
-        .filter(a => a.t === 'goal' || a.t === 'bonus')
-        .sort((a, b) => tierOrder[b.t] !== tierOrder[a.t] ? tierOrder[b.t] - tierOrder[a.t] : b.payout !== a.payout ? b.payout - a.payout : b.streak - a.streak);
-
-    // ── SO CLOSE ────────────────────────────────────────────────────
-    // Not at Bonus · sort by biggest dollar gap to next tier (all of them)
-    const soClose = habitsArr
-        .filter(h => !h.excused)
-        .map(h => { const c = cur(h), t = getTier(h, c); if (t === 'bonus') return null; const nt = t === 'punish' ? 'low' : t === 'low' ? 'goal' : 'bonus'; const gap = Math.abs(pay(h, nt) - pay(h, t)); return gap > 0 ? { icon: h.icon, name: h.name, nt, gap } : null; })
-        .filter(x => x)
-        .sort((a, b) => b.gap - a.gap);
+    const wins    = _wrWins(habitsArr, state.weeklyHistory);
+    const soClose = _wrSoClose(habitsArr);
 
     const totalStr = `${totalBalance >= 0 ? '+' : ''}$${Math.abs(totalBalance).toFixed(2)}`;
     const balColor = totalBalance >= 0 ? '#27ae60' : '#d9534f';
 
-    const winsHtml = wins.length ? wins.map(w => `
-        <div style="display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;margin-bottom:8px;background:${TB[w.t]};">
-            <div style="font-size:22px;flex-shrink:0;">${w.icon}</div>
-            <div style="flex:1;">
-                <div style="font-weight:700;color:#4a3a3a;font-size:12px;margin-bottom:3px;">${w.name}</div>
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <span style="font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;padding:2px 6px;border-radius:4px;background:${PIL[w.t]};color:${TC[w.t]};">${w.t.toUpperCase()}</span>
-                    ${w.streak >= 2 ? `<span style="font-size:10px;font-weight:600;color:#e6a02a;">🔥 ${w.streak}-week streak</span>` : ''}
-                    ${w.bountyDollars > 0 || w.bountyStars > 0 || w.bountyExcuseTokens > 0 || w.bountyStreakResetTokens > 0 ? `<span style="font-size:9px;font-weight:700;color:#f0c040;background:rgba(240,192,64,0.12);border:1px solid rgba(240,192,64,0.3);padding:1px 6px;border-radius:8px;">🏆 Bounty${w.bountyDollars > 0 ? ' +$'+w.bountyDollars.toFixed(2) : ''}${w.bountyStars > 0 ? ' ✨'+w.bountyStars : ''}${w.bountyExcuseTokens > 0 ? ' 🌿'+w.bountyExcuseTokens : ''}${w.bountyStreakResetTokens > 0 ? ' ☀️'+w.bountyStreakResetTokens : ''}</span>` : ''}
-                </div>
-            </div>
-            <div style="font-family:'Great Vibes',cursive;font-size:22px;color:${TC[w.t]};flex-shrink:0;">+$${w.payout.toFixed(2)}</div>
-        </div>`).join('')
+    const winsHtml = wins.length ? wins.map(_wrWinRow).join('')
         : '<div style="color:#aaa;font-size:11px;padding:8px 0;">Keep pushing — you\'ve got this next week!</div>';
 
-    const soCloseHtml = soClose.length ? soClose.map(s => `
-        <div style="display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;margin-bottom:8px;background:rgba(212,163,163,0.05);border-left:3px solid rgba(196,144,196,0.3);">
-            <div style="font-size:20px;flex-shrink:0;">${s.icon}</div>
-            <div style="flex:1;">
-                <div style="font-weight:700;color:#4a3a3a;font-size:12px;margin-bottom:3px;">${s.name}</div>
-                <div style="font-size:10px;color:#aaa;">Next tier would have earned +$${s.gap.toFixed(2)} more</div>
-            </div>
-            <div style="font-family:'Great Vibes',cursive;font-size:20px;color:#c490c4;flex-shrink:0;">+$${s.gap.toFixed(2)}</div>
-        </div>`).join('')
+    const soCloseHtml = soClose.length ? soClose.map(_wrCloseRow).join('')
         : '<div style="color:#aaa;font-size:11px;padding:8px 0;">Great job hitting your goals!</div>';
 
     const streaksHtml = _streakSectionStatic(_streakModel(habitsArr, state.weeklyHistory));

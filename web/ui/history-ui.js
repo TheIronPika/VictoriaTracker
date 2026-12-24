@@ -184,8 +184,9 @@ function _paintHistory(root) {
                     !c ? '<div class="hist-dot" style="background:#ebebeb;"></div>'
                        : '<div class="hist-dot" style="background:' + TC[dTier(c, h.thresh || {})] + '"></div>'
                 ).join('');
-                const pC = h.payout < 0 ? '#d9534f' : '#27ae60';
-                const pS = (h.payout < 0 ? '-$' : '+$') + Math.abs(h.payout).toFixed(2);
+                const paid = h.payout || 0;
+                const pC = paid < 0 ? '#d9534f' : '#27ae60';
+                const pS = (paid < 0 ? '-$' : '+$') + Math.abs(paid).toFixed(2);
                 // Pills surface why the row paid what it did. Snapshots from
                 // before this feature shipped don't have these flags — those
                 // rows simply render untagged (no visual regression).
@@ -199,7 +200,7 @@ function _paintHistory(root) {
                       + '<span class="hist-habit-icon">' + h.icon + '</span>'
                       + '<span class="hist-habit-name">' + escapeHtml(h.name) + flagPills + '</span>'
                       + '<div class="hist-dots-row">' + dots + '</div>'
-                      + '<span class="hist-tier-badge" style="color:' + TC[h.tier] + ';">' + TL[h.tier] + '</span>'
+                      + '<span class="hist-tier-badge" style="color:' + TC[h.tier] + ';">' + (TL[h.tier] || '') + '</span>'
                       + '<span class="hist-payout" style="color:' + pC + ';">' + pS + '</span></div>';
             });
         });

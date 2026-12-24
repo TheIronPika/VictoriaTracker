@@ -7,6 +7,8 @@
 // habits-ui.js toggleBubble.
 // ─────────────────────────────────────────────────────────────────────
 
+import { hasConfetti } from './animations.js';
+
 export function showCloverPopup(bubbleElement) {
     if (!bubbleElement) return;
     const rect    = bubbleElement.getBoundingClientRect();
@@ -30,6 +32,7 @@ export function showLuckyDrawToast() {
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 6000);
 
+    if (!hasConfetti()) return;
     // 🍀 Clovers + ⭐ Stars confetti
     const clover = confetti.shapeFromText({ text: '🍀', scalar: 2 });
     const star   = confetti.shapeFromText({ text: '⭐', scalar: 2 });

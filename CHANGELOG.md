@@ -3,6 +3,19 @@
 The PWA's version is the service-worker cache key (`CACHE` in `sw.js`).
 Newest first.
 
+## victoria-v59 — 2026-12-24 — Review Lows
+
+**What changed**
+- `web/ui/animations.js`, `web/ui/lucky-draw.js`: when the confetti library didn't load (offline launch), celebrations are skipped. Before, they threw and the badge or lucky draw after them was lost.
+- `web/ui/animations.js`: weather and UV handle missing fields.
+- `web/ui/manage-ui.js`: both weekly report builders share one set of helpers and rows; section arrows redraw before the save finishes.
+- `web/ui/history-ui.js`, `Core/history.js`: rows and weeks without a payout or total no longer show `$NaN` or win "best week".
+- `Core/period.js` uses `startOfWeek()`; unused `calendarLoaded` / `weeklyPlansLoaded` flags and two unused imports removed; day pass clamp simplified.
+- `Core/` changed: synced to Native 1.3.6.
+- `sw.js`: cache `victoria-v58` → `victoria-v59`.
+
+**Rollback:** revert this commit, bump `CACHE` to the next number, push `main`, then sync Core to Native.
+
 ## victoria-v58 — 2026-12-24 — Less repeated work on each redraw
 
 **What changed**

@@ -38,3 +38,7 @@ Add a new entry each time you resolve a finding. The nightly reviewer reads this
 ### 2026-12-24 — per-habit helpers rebuilt on every render
 **Finding:** Overnight review 2026-12-21, M2. `web/ui/render.js` redeclared helpers and reparsed `mspCatCollapsed` inside the render loops.
 **Fix:** Helpers are module-level; per-render values are computed once before the loops.
+
+### 2026-12-24 — review 2026-12-21 Lows, L1 to L11
+**Finding:** Eleven Low items in the 2026-12-21 overnight review.
+**Fix:** L1 to L10 fixed in victoria-v59 (see `CHANGELOG.md`). L11 (daily-reminder interval) is left as it is on purpose: the reminder has to fire while the tab is hidden, so gating it on `document.hidden` would break it. Don't re-flag.

@@ -57,7 +57,13 @@ export function playBubblePop(isFilling) {
 
 // ── Tier fanfare confetti ─────────────────────────────────────────────
 
+// canvas-confetti comes from a CDN, so it's missing on an offline launch.
+// Calling it then would throw and skip whatever the caller does next (badges,
+// the lucky draw).
+export const hasConfetti = () => typeof confetti !== 'undefined';
+
 export function triggerFanfare(tier) {
+    if (!hasConfetti()) return;
     if (tier === 'low') {
         const shapes = [confetti.shapeFromText({ text: '🎀', scalar: 2 })];
         confetti({ particleCount: 9, spread: 45, origin: { y: 0.8 }, shapes, scalar: 2 });
@@ -112,6 +118,7 @@ export function checkPerfectWeek() {
 }
 
 export function triggerPerfectWeek() {
+    if (!hasConfetti()) return;
     const colors = ['#d4a3a3','#c49abd','#9b72b5','#f5e6f8','#ffffff','#f9c8e0'];
     const end    = Date.now() + 5000;
     (function frame() {
@@ -177,6 +184,7 @@ export function checkStreakMilestones(habitId) {
             });
         }
 
+        if (!hasConfetti()) return;
         const shapes = [confetti.shapeFromText({ text: '🔥', scalar: 2 })];
         confetti({ particleCount: 60, spread: 50, origin: { x: 0.4, y: 0.8 }, shapes, scalar: 2, startVelocity: 45 });
         confetti({ particleCount: 60, spread: 50, origin: { x: 0.6, y: 0.8 }, colors: ['#ff6b5b', '#ff3d3d'], startVelocity: 45 });
@@ -350,7 +358,7 @@ export async function fetchWeatherAndUV() {
                     '11d':'⛈️','11n':'⛈️','13d':'❄️','13n':'❄️','50d':'🌫️'
                 };
                 document.getElementById('weatherInfo').innerText =
-                    `${iconMap[wData.weather[0].icon] || '☀️'} ${Math.round(wData.main.temp)}°F`;
+                    `${iconMap[wData.weather?.[0]?.icon] || '☀️'} ${Math.round(wData.main.temp)}°F`;
             }
         } catch (e) {}
 
@@ -359,7 +367,8 @@ export async function fetchWeatherAndUV() {
                 headers: { 'x-access-token': WEATHER_CONFIG.openUVKey }
             });
             const uvData = await uvRes.json();
-            const uvIdx  = Math.round(uvData.result.uv);
+            const uvIdx  = Math.round(uvData.result?.uv);
+            if (isNaN(uvIdx)) throw new Error('no UV reading');
             const uvEl   = document.getElementById('uvDisplay');
             uvEl.innerText    = `UV Index: ${uvIdx}`;
             uvEl.style.color  = uvIdx <= 2 ? '#27ae60' : uvIdx <= 5 ? '#f1c40f' : uvIdx <= 7 ? '#e67e22' : '#d9534f';

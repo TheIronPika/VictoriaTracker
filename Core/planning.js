@@ -22,7 +22,6 @@ const emptyWeek = () => [false, false, false, false, false, false, false];
 export function watchWeeklyPlans(callback) {
     return watchDoc(FIRESTORE_DOCS.PLANS, (data) => {
         setWeeklyPlans(data.plans || {});
-        state.weeklyPlansLoaded = true;
         if (callback) callback(state.weeklyPlans);
     });
 }

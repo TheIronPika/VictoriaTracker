@@ -51,12 +51,10 @@ export const state = {
     // Monday date ("YYYY-MM-DD"); each value is { [habitId]: [bool x7] }
     // for Mon..Sun. Intent only — never touches habit.history.
     weeklyPlans: {},
-    weeklyPlansLoaded: false,
 
     // Calendar events for the Planning agenda + conflict dots.
     // Each event: { id, title, startISO, endISO, allDay? }.
     calendarEvents: [],
-    calendarLoaded: false,
 
     // Permanent achievement badges unlocked over time.
     achievements: [],

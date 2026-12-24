@@ -71,7 +71,8 @@ export async function writeAll(entries) {
 
 /**
  * Subscribe to live updates on a Firestore document.
- * Fires immediately with current data, then on every change.
+ * Fires immediately with current data, then on every change. Never fires for
+ * a document that doesn't exist yet, so don't wait on it to know a load is done.
  * @param {[string, string]} docPath
  * @param {function}         callback  receives document data object
  * @returns {function}  unsubscribe function

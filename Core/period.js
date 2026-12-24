@@ -8,6 +8,7 @@
 import { state } from './state.js';
 import { readDoc, writeDoc, watchDoc } from './firebase.js';
 import { FIRESTORE_DOCS } from './config.js';
+import { startOfWeek } from './utils.js';
 
 /**
  * Load period data from Firestore into state.
@@ -72,13 +73,7 @@ export function periodDayCount() {
 
 /** Returns the Monday 00:00 timestamp of the current week. */
 export function getWeekStart() {
-    const now  = new Date();
-    const day  = now.getDay();
-    const diff = (day === 0 ? -6 : 1 - day);
-    const mon  = new Date(now);
-    mon.setDate(now.getDate() + diff);
-    mon.setHours(0, 0, 0, 0);
-    return mon.getTime();
+    return startOfWeek().getTime();
 }
 
 /**

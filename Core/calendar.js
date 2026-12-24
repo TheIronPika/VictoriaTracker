@@ -18,7 +18,6 @@ import { startOfWeek, getDayIdx, formatTime } from './utils.js';
 export function watchCalendarEvents(callback) {
     return watchDoc(FIRESTORE_DOCS.CALENDAR, (data) => {
         setCalendarEvents(data.events || []);
-        state.calendarLoaded = true;
         if (callback) callback(state.calendarEvents);
     });
 }

@@ -42,7 +42,7 @@ export function getAllTimeTotal() {
 export function getBestWeek() {
     if (!state.weeklyHistory.length) return null;
     return state.weeklyHistory.reduce(
-        (best, w) => (w.totalBalance > best.totalBalance ? w : best),
+        (best, w) => ((w.totalBalance || 0) > (best.totalBalance || 0) ? w : best),
         state.weeklyHistory[0]
     );
 }

@@ -14,7 +14,7 @@ import { getTier, toCumulative, weekTotal, overflowOn, habitMax, overflowMilesto
 import { LUCKY_DRAW_ODDS, WATER_CONFIG } from '../../Core/config.js';
 import { isLocked, lockTaskLabel, LOCK_DEFAULT_EVERY_WEEKS } from '../../Core/locks.js';
 import { syncHabits, toggleExcused as coreToggleExcused, deleteHabit as coreDeleteHabit, confirmTaskLock as coreConfirmTaskLock, relockTask as coreRelockTask, confirmOverflowMilestone as coreConfirmOverflowMilestone } from '../../Core/habits-data.js';
-import { syncStarData, addStarLog, useExcuseToken, useStreakResetToken, useMarkOffToken, grantMarkOffTokens, awardLuckyDrawStar, luckyDrawWinsToday, luckyDrawGate } from '../../Core/stars.js';
+import { useExcuseToken, useStreakResetToken, useMarkOffToken, grantMarkOffTokens, awardLuckyDrawStar, luckyDrawWinsToday, luckyDrawGate } from '../../Core/stars.js';
 import { playBubblePop, triggerFanfare, checkPerfectWeek, checkStreakMilestones } from './animations.js';
 import { showCloverPopup, showLuckyDrawToast } from './lucky-draw.js';
 
@@ -527,8 +527,9 @@ window.useMarkOffBubble = async (id) => {
             if (!ok) return;
             h.markOffDays = h.markOffDays || {};
             h.markOffDays[dIdx] = (h.markOffDays[dIdx] || 0) + 1;
-            // Add one completion to THIS day's own count only.
-            h.history[dIdx] = Math.min(h.max || 7, (h.history[dIdx] || 0) + 1);
+            // Add one completion to THIS day's own count only. The atMax check
+            // above already keeps the week's total within the maximum.
+            h.history[dIdx] = (h.history[dIdx] || 0) + 1;
             await syncHabits();
             window.render?.();
         });
