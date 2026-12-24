@@ -3,6 +3,18 @@
 The PWA's version is the service-worker cache key (`CACHE` in `sw.js`).
 Newest first.
 
+## victoria-v55 — 2026-12-24 — Seasonal events can't be paid twice
+
+**What changed**
+- `Core/weeklyReset.js`: the paid marker on a seasonal event (`lastPaidCompletions`)
+  no longer goes down at the Monday reset. Before, undoing a completion that was
+  already paid lowered the marker at the next reset, and completing it again paid
+  it a second time.
+- `sw.js`: cache `victoria-v54` → `victoria-v55`.
+- Synced to the native app (VictoriaTracker-Native 1.3.2).
+
+**Rollback:** revert this commit, bump `CACHE` to the next number, push `main`; same revert in Native.
+
 ## victoria-v54 — 2026-12-11 — Category Low tier can pay stars
 
 **What changed**

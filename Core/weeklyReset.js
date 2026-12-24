@@ -440,7 +440,12 @@ export async function executeWeeklyReset(io, now = new Date()) {
 
     // ── Advance event payout watermark ───────────────────────────────────
     if (events.length) {
-        const paidEvents = events.map(ev => ({ ...ev, lastPaidCompletions: ev.completions || 0 }));
+        // Never moves down within a year: undoing a paid completion must not make
+        // re-completing it payable again. completeEvent() zeroes both on New Year.
+        const paidEvents = events.map(ev => ({
+            ...ev,
+            lastPaidCompletions: Math.max(ev.lastPaidCompletions || 0, ev.completions || 0),
+        }));
         writes.push([FIRESTORE_DOCS.EVENTS, { events: paidEvents }]);
         console.log('   ✅ Event payout watermark staged');
     }

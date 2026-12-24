@@ -48,7 +48,7 @@ Part of the VictoriaTracker context. Routing lives in `AGENTS.md`. Paths are rel
 
 12. **Manage panel passcode is `1234`** (see `MANAGE_PASSCODE` in `config.js`). It's intentionally public since this is a single-user personal app. Access: History tab → "MANAGE 🔒" button → enter passcode. Sections: Habits, Add Habit, Events, Stars, Period, Layout, Streak $, Achievements, Category.
 
-13. **Service worker caches the app shell only.** Firestore, CDN libraries, and API calls always go network-first. The app shows stale UI when offline but won't lose data. **When adding a new file to the app shell, add it to the `SHELL` array in `sw.js` and bump the `CACHE` version string.** Current version: `victoria-v54`. Failing to bump CACHE leaves installed devices serving the old module graph indefinitely — `activate` only purges keys `!== CACHE`, and `sw.js` itself must byte-differ to trigger a new install. Bump on every deploy that touches any shell file.
+13. **Service worker caches the app shell only.** Firestore, CDN libraries, and API calls always go network-first. The app shows stale UI when offline but won't lose data. **When adding a new file to the app shell, add it to the `SHELL` array in `sw.js` and bump the `CACHE` version string.** Current version: `victoria-v55`. Failing to bump CACHE leaves installed devices serving the old module graph indefinitely — `activate` only purges keys `!== CACHE`, and `sw.js` itself must byte-differ to trigger a new install. Bump on every deploy that touches any shell file.
 
 14. **History chart rendering is deferred.** Chart.js canvases are only built when the History tab is visible, to avoid expensive re-renders on every Firestore update.
 
