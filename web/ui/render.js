@@ -72,6 +72,21 @@ import { resolveOrderedSections, SECTION_SEASONAL, SECTION_ROOMS } from '../../C
  */
 const jsStr = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
+// ── Bubble helpers ────────────────────────────────────────────────────
+
+function hexToRgba(hex, alpha) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
+const DAY_LETTERS = ['M', 'T', 'W', 'Th', 'F', 'S', 'Su'];
+
+/** Day on which the running total first reached i, from fromIdx on. */
+function dayForBubble(cum, i, fromIdx = 0) {
+    for (let d = fromIdx; d < 7; d++) { if ((cum[d] || 0) >= i) return DAY_LETTERS[d]; }
+    return '';
+}
+
 // ── Main render ───────────────────────────────────────────────────────
 
 export function render() {
@@ -123,6 +138,11 @@ export function render() {
     });
 
     const dIdx = getDayIdx(uiState.viewingDate);
+    // Same for every habit, so worked out once per render rather than per card
+    const todayIdx  = getDayIdx(eff);
+    const pStartIdx = periodStartDayIdx(getDayIdx);
+    const mspCatCollapsed = manageVisible
+        ? JSON.parse(localStorage.getItem('mspCatCollapsed') || '{}') : {};
 
     // Build HTML strings instead of using += in loops (much faster).
     // categoryHtmlById is per-category Today markup so each can be inserted as
@@ -213,7 +233,6 @@ export function render() {
         let manageCatHtml = '';
         if (manageVisible) {
             const catId = cat.replace(/[^a-zA-Z0-9]/g, '_');
-            const mspCatCollapsed = JSON.parse(localStorage.getItem('mspCatCollapsed') || '{}');
             const isCatCollapsed  = mspCatCollapsed[catId] === true;
             manageCatHtml = `<div class="msp-cat-label msp-cat-toggle" onclick="window.toggleMspCat('${catId}')"><span>${escapeHtml(cat)}</span><span id="msp-chev-${catId}" style="transition:transform 0.2s;display:inline-block;${isCatCollapsed ? 'transform:rotate(-90deg)' : ''}">&#9662;</span></div><div id="msp-cat-${catId}" style="${isCatCollapsed ? 'display:none' : ''}">`;
             manageListHtml += manageCatHtml;
@@ -313,20 +332,8 @@ export function render() {
                 : '';
 
             const periodProtectedCard = isPeriodActive() && !!h.periodSensitive;
-            const pStartIdx = periodStartDayIdx(getDayIdx);
-
-            function hexToRgba(hex, alpha) {
-                const n = parseInt(hex.slice(1), 16);
-                return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
-            }
-            const _DS = ['M', 'T', 'W', 'Th', 'F', 'S', 'Su'];
-            function dayForBubble(hist, i, fromIdx = 0) {
-                for (let d = fromIdx; d < 7; d++) { if ((hist[d] || 0) >= i) return _DS[d]; }
-                return '';
-            }
             const markOffCount = h.markOffDays?.[dIdx] || 0;
             const realCount    = Math.max(0, cur - markOffCount);
-            const todayIdx     = getDayIdx(effectiveDate());
             // How far a later REAL day (already happened, up through today) has
             // reached, so backdating shows those bubbles as already-claimed
             // (dashed) instead of empty. Bounded at todayIdx — days after today

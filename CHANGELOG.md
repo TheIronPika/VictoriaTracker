@@ -3,7 +3,15 @@
 The PWA's version is the service-worker cache key (`CACHE` in `sw.js`).
 Newest first.
 
-## victoria-v57 — 2026-12-24 — Perfect week judged on the whole week
+## victoria-v58 — 2026-12-24 — Less repeated work on each redraw
+
+**What changed**
+- `web/ui/render.js`: the bubble helpers moved out of the per-card loop; today's index, the period start index and the Manage collapse state are worked out once per redraw. The page renders the same.
+- `sw.js`: cache `victoria-v57` → `victoria-v58`.
+
+**Rollback:** revert this commit, bump `CACHE` to the next number, push `main`.
+
+— 2026-12-24 — Perfect week judged on the whole week
 
 **What changed**
 - `web/ui/animations.js` `checkPerfectWeek()`: a tap on an earlier day now judges the week's total, not the total up to that day. Same change in Native 1.3.4.

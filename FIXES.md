@@ -34,3 +34,7 @@ Add a new entry each time you resolve a finding. The nightly reviewer reads this
 ### 2026-12-24 — perfect week judged through the viewed day
 **Finding:** Native overnight review 2026-12-24, M5.
 **Fix:** Perfect week is judged on the whole week, matching Native 1.3.4.
+
+### 2026-12-24 — per-habit helpers rebuilt on every render
+**Finding:** Overnight review 2026-12-21, M2. `web/ui/render.js` redeclared helpers and reparsed `mspCatCollapsed` inside the render loops.
+**Fix:** Helpers are module-level; per-render values are computed once before the loops.
