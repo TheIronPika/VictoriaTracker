@@ -135,11 +135,16 @@ window.selectWaterVessel = (id) => {
 window.addWaterTap = async () => {
     const before = state.waterData.amount;
     const goal   = state.waterData.goal;
-    await addWater();
+    // addWater() moves the local total before its first await, so read it here:
+    // after the await a fast second tap has already raised it, and both taps
+    // would look like the one that crossed the goal. TWIN: components/WaterCard.tsx.
+    const saving = addWater();
+    const after  = state.waterData.amount;
+    await saving;
     renderWaterCard();
     // Crossing the goal is the moment that banks the habit bubble, so it's
     // worth a fanfare — but only on the crossing, not every tap past it.
-    if (before < goal && state.waterData.amount >= goal) {
+    if (before < goal && after >= goal) {
         const { triggerFanfare } = await import('./animations.js');
         triggerFanfare('goal');
         const { checkWaterStreakMilestone } = await import('./achievements-ui.js');

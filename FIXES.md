@@ -15,6 +15,14 @@ Add a new entry each time you resolve a finding. The nightly reviewer reads this
 
 <!-- Add entries below this line -->
 
+### 2026-12-24 — background particles redrew every frame
+**Finding:** Overnight review 2026-12-21, M1. `initParticles()` in `web/ui/animations.js` ran unthrottled and called `getComputedStyle` every frame.
+**Fix:** Draws are capped at about 30 a second, scaled by elapsed time so the drift speed is unchanged, skipped while `document.hidden`, and the colour is read once a second.
+
+### 2026-12-24 — double taps in the shop and water card
+**Finding:** Same pattern as the native review. Shop handlers in `web/ui/shop-ui.js` could run twice before the first save finished (two items, double stars, double redemption); `addWaterTap()` could celebrate the goal twice.
+**Fix:** `once()` guard on the shop handlers; `addWaterTap()` reads its own total before awaiting the save.
+
 ### 2026-12-24 — seasonal event could be paid twice after an undo
 **Finding:** Overnight review 2026-12-21, H1. `Core/weeklyReset.js` set `lastPaidCompletions` to `completions` at every reset, so undoing a paid completion lowered the paid marker and re-completing it later paid again.
 **Fix:** The marker is now `Math.max(lastPaidCompletions, completions)`, so it never goes down within a year. The New Year reset in `completeEvent()` still zeroes both.

@@ -3,6 +3,21 @@
 The PWA's version is the service-worker cache key (`CACHE` in `sw.js`).
 Newest first.
 
+## victoria-v56 — 2026-12-24 — Double taps save once, lighter background
+
+**What changed**
+- `web/ui/shop-ui.js`: `once()` guard on Redeem, Add Item, Award, and the token
+  Grant and Revoke buttons. A second tap while the first is still saving is
+  ignored. Before, a double tap on Redeem charged the stars twice.
+- `web/ui/water-ui.js` `addWaterTap()`: only the tap that crosses the goal
+  celebrates.
+- `web/ui/animations.js` `initParticles()`: 30 draws a second instead of every
+  frame, theme colour read once a second. Same drift speed on 60 and 120 Hz screens.
+- `sw.js`: cache `victoria-v55` → `victoria-v56`.
+- Web only: no `Core/` change, nothing to sync to Native (it has its own fix in 1.3.3).
+
+**Rollback:** revert this commit, bump `CACHE` to the next number, push `main`.
+
 ## victoria-v55 — 2026-12-24 — Seasonal events can't be paid twice
 
 **What changed**

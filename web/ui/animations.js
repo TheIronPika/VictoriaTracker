@@ -233,14 +233,28 @@ export function initParticles() {
         phase: Math.random() * Math.PI * 2
     }));
 
-    function draw() {
+    // Battery: about 30 draws a second is plenty for dots this slow, and the
+    // theme colour (a forced style read) is looked up once a second rather than
+    // every frame. `step` keeps the drift speed the same as at 60 fps, whatever
+    // the screen's refresh rate; the cap stops a jump after the app was hidden.
+    const FRAME_MS = 1000 / 60;
+    let lastDraw = 0, lastColor = -Infinity, color = '#d4a3a3';
+
+    function draw(now) {
+        requestAnimationFrame(draw);
+        if (document.hidden || now - lastDraw < FRAME_MS * 1.8) return;
+        const step = Math.min((now - lastDraw) / FRAME_MS, 4);
+        lastDraw = now;
+        if (now - lastColor > 1000) {
+            lastColor = now;
+            color = getComputedStyle(document.documentElement)
+                .getPropertyValue('--header-pink').trim() || '#d4a3a3';
+        }
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const color = getComputedStyle(document.documentElement)
-            .getPropertyValue('--header-pink').trim() || '#d4a3a3';
         pts.forEach(p => {
-            p.y     -= p.speed;
-            p.x     += p.drift;
-            p.phase += 0.018;
+            p.y     -= p.speed * step;
+            p.x     += p.drift * step;
+            p.phase += 0.018 * step;
             if (p.y < -8)                p.y = canvas.height + 8, p.x = Math.random() * canvas.width;
             if (p.x < -8)                p.x = canvas.width + 8;
             if (p.x > canvas.width + 8)  p.x = -8;
@@ -251,9 +265,8 @@ export function initParticles() {
             ctx.fill();
         });
         ctx.globalAlpha = 1;
-        requestAnimationFrame(draw);
     }
-    draw();
+    requestAnimationFrame(draw);
 }
 
 // ── Time-based color shift ────────────────────────────────────────────

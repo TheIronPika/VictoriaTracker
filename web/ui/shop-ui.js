@@ -105,6 +105,27 @@ export function renderShopManage() {
     ).join('');
 }
 
+// ── One save at a time ────────────────────────────────────────────────
+// The form handlers below clear their inputs only after the write lands, so a
+// second tap in between read the same values and saved them again (two shop
+// items, or double the stars). While one runs, further taps are ignored and
+// the tapped button is dimmed. TWIN: once() in components/ShopManage.tsx.
+let saving = false;
+
+function once(fn) {
+    return async () => {
+        if (saving) return;
+        saving = true;
+        const btn = window.event?.target?.closest?.('button');
+        if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
+        try { await fn(); }
+        finally {
+            saving = false;
+            if (btn) { btn.disabled = false; btn.style.opacity = ''; }
+        }
+    };
+}
+
 // ── window.* handlers ─────────────────────────────────────────────────
 
 window.openShop = () => {
@@ -136,7 +157,7 @@ window.cancelConfirm = () => {
     document.getElementById('shopItemsView').style.display   = '';
 };
 
-window.doRedeem = async () => {
+window.doRedeem = once(async () => {
     if (!uiState.pendingRedeem) return;
     const item = uiState.pendingRedeem;
     // ONE write: redeemItem() spends the stars and grants the token together.
@@ -157,9 +178,9 @@ window.doRedeem = async () => {
 
     updateStarDisplay();
     renderShopSheet();
-};
+});
 
-window.awardStars = async () => {
+window.awardStars = once(async () => {
     const amt  = parseInt(document.getElementById('awardAmt')?.value)   || 0;
     const note = document.getElementById('awardNote')?.value.trim()     || 'Manual award';
     if (amt <= 0) return;
@@ -168,9 +189,9 @@ window.awardStars = async () => {
     document.getElementById('awardAmt').value = '';
     if (document.getElementById('awardNote')) document.getElementById('awardNote').value = '';
     alert('✨ ' + amt + ' stars awarded!');
-};
+});
 
-window.addShopItem = async () => {
+window.addShopItem = once(async () => {
     const icon               = document.getElementById('shopItemIcon')?.value.trim() || '✨';
     const name               = document.getElementById('shopItemName')?.value.trim();
     const cost               = parseInt(document.getElementById('shopItemCost')?.value) || 0;
@@ -188,7 +209,7 @@ window.addShopItem = async () => {
     const moCheck = document.getElementById('shopItemIsMarkOff');
     if (moCheck) moCheck.checked = false;
     renderShopManage();
-};
+});
 
 window.deleteShopItem = async (id) => {
     await coreDeleteShopItem(id);
@@ -213,7 +234,7 @@ window.toggleShopItemStreakResetToken = async (id, checked) => {
     renderShopManage();
 };
 
-window.grantExcuseToken = async () => {
+window.grantExcuseToken = once(async () => {
     const amt = parseInt(document.getElementById('grantExcuseAmt')?.value) || 1;
     if (amt <= 0) return;
     // Single batched write instead of N awaited syncStarData() round trips.
@@ -221,33 +242,33 @@ window.grantExcuseToken = async () => {
     document.getElementById('grantExcuseAmt').value = '';
     renderExcuseTokenCount();
     alert('🌿 ' + amt + ' Rest Week' + (amt !== 1 ? 's' : '') + ' granted!');
-};
+});
 
-window.revokeExcuseToken = async () => {
+window.revokeExcuseToken = once(async () => {
     if (state.excuseTokens <= 0) { alert('No tokens to revoke.'); return; }
     await useExcuseToken({ reason: 'Rest Week revoked (Manage)' });
     renderExcuseTokenCount();
-};
+});
 
 function renderExcuseTokenCount() {
     const el = document.getElementById('excuseTokenCount');
     if (el) el.innerText = state.excuseTokens;
 }
 
-window.grantStreakResetToken = async () => {
+window.grantStreakResetToken = once(async () => {
     const amt = parseInt(document.getElementById('grantStreakResetAmt')?.value) || 1;
     if (amt <= 0) return;
     await grantStreakResetTokens(amt);
     document.getElementById('grantStreakResetAmt').value = '';
     renderStreakResetTokenCount();
     alert('☀️ ' + amt + ' Fresh Start' + (amt !== 1 ? 's' : '') + ' granted!');
-};
+});
 
-window.revokeStreakResetToken = async () => {
+window.revokeStreakResetToken = once(async () => {
     if (state.streakResetTokens <= 0) { alert('No tokens to revoke.'); return; }
     await useStreakResetToken({ reason: 'Fresh Start revoked (Manage)' });
     renderStreakResetTokenCount();
-};
+});
 
 function renderStreakResetTokenCount() {
     const el = document.getElementById('streakResetTokenCount');
@@ -263,20 +284,20 @@ window.toggleShopItemMarkOffToken = async (id, checked) => {
     renderShopManage();
 };
 
-window.grantMarkOffToken = async () => {
+window.grantMarkOffToken = once(async () => {
     const amt = parseInt(document.getElementById('grantMarkOffAmt')?.value) || 1;
     if (amt <= 0) return;
     await grantMarkOffTokens(amt);
     document.getElementById('grantMarkOffAmt').value = '';
     renderMarkOffTokenCount();
     alert('🎫 ' + amt + ' Day Pass' + (amt !== 1 ? 'es' : '') + ' granted!');
-};
+});
 
-window.revokeMarkOffToken = async () => {
+window.revokeMarkOffToken = once(async () => {
     if (state.markOffTokens <= 0) { alert('No tokens to revoke.'); return; }
     await useMarkOffToken({ reason: 'Day Pass revoked (Manage)' });
     renderMarkOffTokenCount();
-};
+});
 
 function renderMarkOffTokenCount() {
     const el = document.getElementById('markOffTokenCount');
